@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Application security writing by Yahya Hammam (1yz02). Case studies on browser security, APIs, and secure development.">
+  <title>Yahya Hammam · 1yz02</title>
+  <style>
+    :root { color-scheme:dark; --ink:#f3f5ed; --muted:#b0bab5; --acid:#c0f572; --line:#33413b; }
+    * { box-sizing:border-box }
+    body { margin:0; background:#101714; color:var(--ink); font:16px/1.55 Arial,Helvetica,sans-serif; }
+    .wrap { max-width:1180px; margin:auto; padding:0 clamp(22px,6vw,72px) }
+    a { text-decoration:none; color:inherit }
+    a:hover, a:focus-visible, .mark { color:var(--acid) }
+    a:focus-visible { outline:2px solid var(--acid); outline-offset:6px }
+    header, nav, footer, .row { display:flex; justify-content:space-between; align-items:center; gap:24px }
+    header { padding:27px 0; border-bottom:1px solid var(--line) }
+    .mark { font:bold 24px/1 monospace; letter-spacing:-1.7px }
+    nav { font-weight:500; font-size:15px }
+    .hero { position:relative; isolation:isolate; padding:clamp(68px,10vw,125px) 0; overflow:hidden }
+    .art { position:absolute; right:0; top:50%; width:40%; transform:translateY(-50%); z-index:-1; color:var(--acid) }
+    .meta, time, footer { font:12px/1.5 'SFMono-Regular',Consolas,monospace; letter-spacing:.08em; text-transform:uppercase }
+    .meta { color:var(--acid); display:flex; gap:12px; align-items:center }
+    .meta:before { content:""; width:24px; height:2px; background:currentColor }
+    h1 { margin:24px 0; font-size:clamp(62px,9vw,116px); line-height:.91; font-weight:650; letter-spacing:-.075em }
+    h1 span { color:var(--acid) }
+    p { color:var(--muted); font-size:clamp(17px,1.7vw,20px); margin:0; max-width:45ch; text-wrap:pretty }
+    .hero p { max-width:min(45ch,57%) }
+    h2 { margin:0 0 16px; letter-spacing:-.04em; font-size:26px }
+    .row { border-block:1px solid var(--line); padding:32px 0; display:grid; grid-template-columns:145px 1fr auto; align-items:baseline }
+    time,footer { color:var(--muted) }
+    h3 { font-size:clamp(22px,2.6vw,33px); margin:0 0 10px; line-height:1.14; letter-spacing:-.04em }
+    .row p { font-size:16px; max-width:58ch }
+    .arrow { color:var(--acid); font-size:28px; line-height:1 }
+    footer { padding:36px 0; font-size:11px }
+    @media(max-width:740px){
+      .row { grid-template-columns:1fr auto; gap:12px }
+      time { grid-column:1/-1 }
+      .art { width:53%; right:-13%; top:36%; opacity:.35 }
+      .hero p { max-width:39ch }
+      .hero { padding:64px 0 }
+      header { padding:23px 0 }
+      nav { font-size:14px; gap:16px }
+      h1 { font-size:clamp(52px,13vw,90px) }
+      footer { letter-spacing:.02em; gap:8px }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="mark" href="#home" aria-label="1yz02 home">1yz02</a>
+    <nav aria-label="Main">
+      <a href="#writing">Writing</a>
+      <a href="https://1yz02.medium.com/">Medium ↗</a>
+    </nav>
+  </header>
+  <main id="home">
+    <section class="hero" aria-labelledby="name">
+      <svg class="art" aria-hidden="true" viewBox="0 0 420 420" fill="none" stroke="currentColor" stroke-width="1.1">
+        <defs>
+          <ellipse id="loop" rx="166" ry="67" cx="0" cy="-13"/>
+          <g id="set">
+            <use href="#loop"/><use href="#loop" transform="rotate(5)"/><use href="#loop" transform="rotate(10)"/>
+            <use href="#loop" transform="rotate(15)"/><use href="#loop" transform="rotate(20)"/><use href="#loop" transform="rotate(25)"/>
+          </g>
+        </defs>
+        <g transform="translate(210,210) rotate(-24) scale(1.04,.92)">
+          <use href="#set"/><use href="#set" transform="rotate(30)"/><use href="#set" transform="rotate(60)"/>
+          <use href="#set" transform="rotate(90)"/><use href="#set" transform="rotate(120)"/><use href="#set" transform="rotate(150)"/>
+          <use href="#set" transform="rotate(180)" opacity=".45"/><use href="#set" transform="rotate(210)" opacity=".4"/>
+          <use href="#set" transform="rotate(240)" opacity=".3"/><use href="#set" transform="rotate(270)" opacity=".25"/>
+          <use href="#set" transform="rotate(300)" opacity=".2"/><use href="#set" transform="rotate(330)" opacity=".15"/>
+        </g>
+        <path d="M197 210h26m-13-13v26M18 30h24M30 18v24M378 390h24m-12-12v24"/>
+      </svg>
+      <div class="meta">Application security</div>
+      <h1 id="name">Yahya<br>Hammam<span>.</span></h1>
+      <p>I write about web and API security, the evidence behind my findings, and how developers can fix the underlying problems.</p>
+    </section>
+    <section id="writing" aria-labelledby="work">
+      <h2 id="work">Selected writing</h2>
+      <!-- To feature another public article, copy the link block below and update its contents. -->
+      <a class="row" href="https://1yz02.medium.com/creating-admin-api-tokens-through-csrf-1512ab2d530b">
+        <time datetime="2026-12-06">Dec 06, 2026</time>
+        <div>
+          <h3>Creating Admin API Tokens Through CSRF</h3>
+          <p>Why creating a credential and reading its secret are two separate security questions.</p>
+        </div>
+        <span class="arrow" aria-hidden="true">↗</span>
+      </a>
+    </section>
+  </main>
+  <footer><span>© Yahya Hammam</span><a href="#home">Back to top ↑</a></footer>
+</div>
+</body>
+</html>
