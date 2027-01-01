@@ -495,6 +495,27 @@ nav a[aria-current]{color:var(--lime)}
 @media(max-width:390px){.logo{font-size:1.29rem}nav{gap:12px;font-size:.85rem}.profile-link img{width:28px;height:28px}}
 @media(max-width:354px){.logo{font-size:1.17rem}nav{gap:9px;font-size:.8rem}.profile-link img{width:26px;height:26px}.top{width:92%}}
 @media(max-width:312px){nav a[href="#about"]{display:none}}
+
+.article .sample{margin:1.65rem 0;border:1px solid #343d36;background:#121714;border-radius:7px;overflow:hidden}
+.article .sample figcaption{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.72rem 1.2rem;font:400 .78rem/1.45 var(--mono);color:var(--lime);text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid #333b35}
+.article .sample figcaption span{text-transform:none;letter-spacing:0;color:#c2cdc5;text-align:right}
+.article .sample pre{margin:0;padding:1.18rem 1.25rem;font-size:.95rem;line-height:1.64;border:none;border-radius:0;background:transparent}
+.article .sample pre:focus-visible{outline-offset:-3px}
+.article .sample code{color:#e2eae3}
+.article .sample mark{background:#bffc611a;color:var(--lime);border-radius:3px;font-weight:400}
+.article .before figcaption,.article .before mark{color:#ffbb87}
+.article .before mark{background:#ffb6771a}
+.article p code{overflow-wrap:anywhere}
+.article p a code{color:inherit}
+@media(max-width:590px){
+ .article .sample figcaption{font-size:.73rem;padding:.7rem .78rem}
+ .article .sample pre{font-size:clamp(.77rem,3.5vw,.92rem);padding:.9rem .75rem}
+}
+@media(max-width:355px){.article .sample pre{padding-inline:8px;letter-spacing:-.012em}}
+@media print{
+ .article .sample{break-inside:avoid;background:white;border-color:#777}
+ .article .sample figcaption,.article .sample figcaption span,.article .sample code,.article .sample mark{color:#121712;background:transparent}
+}
 </style>
 <noscript><style>
 #admin-key-review:target {display:block!important}
@@ -587,7 +608,7 @@ body:has(#admin-key-review:target) #front {display:none}
     <div>
       <div class="legend"><span class="eyebrow">Featured write-up</span><span class="stamp">Dec 6, 2026 · 3 min</span></div>
       <h2 id="feature-title"><a href="https://1yz02.medium.com/creating-admin-api-tokens-through-csrf-1512ab2d530b">Creating Admin API Tokens Through CSRF</a></h2>
-      <p>The application created a new admin key. Did the evidence also show that another site could read it?</p>
+      <p>A key lookup created an admin token without the user asking for one. I explain what the response proved about the impact.</p>
       <div class="links">
         <a class="read" href="https://1yz02.medium.com/creating-admin-api-tokens-through-csrf-1512ab2d530b"><svg aria-hidden="true" viewBox="0 0 40 23"><use href="#medium"/></svg>Read on Medium</a>
         <a class="notes" href="#admin-key-review">Read the AppSec notes</a>
@@ -649,7 +670,7 @@ body:has(#admin-key-review:target) #front {display:none}
     <div>
       <div class="eyebrow">Engineering notes</div>
       <h2 id="series-title">From Pentesting to <em>AppSec</em></h2>
-      <p>After I report an issue, I ask what a developer could change to keep it from coming back. These notes explore the design choices and tests behind a fix.</p>
+      <p>I use short code examples to explain the bugs I’ve reported and show how developers can fix them.</p>
     </div>
     <a class="essay-link" href="#admin-key-review">
        <span class="stamp">Browser security · 2 min</span>
@@ -673,39 +694,82 @@ body:has(#admin-key-review:target) #front {display:none}
 </main>
 <main class="article" id="admin-key-review" hidden>
   <article aria-labelledby="essay-heading">
-    <div class="eyebrow">From Pentesting to AppSec</div>
+    <div class="eyebrow">AppSec · CSRF</div>
     <h1 id="essay-heading" tabindex="-1">Why listing API keys should never create one<span>.</span></h1>
-    <p class="lede">An empty list is a perfectly good answer. When I open a project with no API keys, I want to see that it has none. I certainly don’t expect the act of looking to change the answer.</p>
-    <p>In <a href="https://1yz02.medium.com/creating-admin-api-tokens-through-csrf-1512ab2d530b">my original CSRF write-up</a>, the application issued an admin key under the signed-in user’s account. The response displayed the secret in that user’s browser. That detail raised two different engineering questions.</p>
-    <h2>Who could see the key?</h2>
-    <p>The browser’s <a href="https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy">same-origin policy</a> generally limits what one website can read from another. Seeing the response in the signed-in browser gave me evidence that a key had been created. It didn’t establish that the external website could read the secret.</p>
-    <p>That distinction changes the language I’d use in an incident review. I can account for an unexpected credential. I have no evidence here that a third party possessed it.</p>
-    <h2>Why could a read create anything?</h2>
-    <p>This is the part I’d take into a code review. HTTP treats <code>GET</code> as a <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.1">safe method</a>. The application can record a visit in its access log, but a user retrieving a page should be able to rely on the project’s credentials staying exactly as they were.</p>
-    <p>Consider this illustrative Django view. The project lookup checks that the signed-in user can see this project’s key metadata. The view retrieves three fields and returns a list.</p>
-    <pre tabindex="0" aria-label="Illustrative read-only Django view"><code>@login_required
+    <p class="lede">In <a href="https://1yz02.medium.com/creating-admin-api-tokens-through-csrf-1512ab2d530b">the case I reported</a>, a request to look up an API key created a new one with full admin privileges. The signed-in user had never asked to create it.</p>
+
+    <h2>How the CSRF bug worked</h2>
+    <p>A <code>GET</code> request should be safe to repeat without changing the account. Here, the server created a key whenever the requested label didn’t match an existing one.</p>
+    <p>That made cross-site request forgery (CSRF) possible. The browser could include the user’s session cookie on a request initiated by another site. The server knew whose account to use, but it never checked whether that person meant to create a key.</p>
+    <p>The response showed me the new key. The browser’s <a href="https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy">same-origin policy</a> generally blocks other sites from reading that response. I found no evidence that another site obtained the secret.</p>
+
+    <h2>Where the code goes wrong</h2>
+    <p>I wrote this Django example to illustrate the behavior I observed. I didn’t have access to the application’s source code.</p>
+    <figure class="sample before">
+      <figcaption>Before <span>Lookup with a side effect</span></figcaption>
+      <pre tabindex="0" aria-label="Illustrative Django lookup with an unintended write"><code>keys = project.keys
+key, created = keys.<mark>get_or_create</mark>(
+    label=label
+)</code></pre>
+    </figure>
+    <p>With a matching label, <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#get-or-create"><code>get_or_create()</code></a> returns the existing record. Without a match, it inserts a row and returns <code>created=True</code>. By the time the view checks that flag, the write has already happened.</p>
+    <p>Here, inserting the row issues a key. The application sets its privileges. The bug is letting a lookup trigger that write, especially because <a href="https://docs.djangoproject.com/en/5.2/ref/csrf/">Django skips CSRF checks for safe methods</a> such as <code>GET</code>.</p>
+
+    <h2>How to fix it</h2>
+    <p>Use <code>@require_safe</code> to restrict the list view to <code>GET</code> and <code>HEAD</code>. In both views, my <code>project_for</code> helper checks the requested permission on that project and denies access if the check fails.</p>
+    <figure class="sample">
+      <figcaption>After <span>Read key metadata</span></figcaption>
+      <pre tabindex="0" aria-label="Read-only Django view"><code>@login_required
 @require_safe
 def list_keys(request, project_id):
     project = project_for(
-        request.user, project_id, "view_keys"
+        request.user, project_id,
+        "view_keys"
     )
-    rows = project.keys.values(
-        "id", "label", "created_at"
+    keys = project.keys.all()
+    label = request.GET.get("label")
+    if label is not None:
+        keys = keys.<mark>filter</mark>(
+            label=label
+        )
+
+    rows = keys.values(
+        "id", "label"
     )
-    return JsonResponse({"keys": list(rows)})</code></pre>
-    <p>Here, <code>project_for</code> represents the application’s project-level permission check. This example is my own design. The original report described externally observable behavior.</p>
-    <p>Notice the missing special case for an empty project. The query returns an empty list and the function ends. There’s no need for a call to a key generator.</p>
-    <h2>What belongs in the write path?</h2>
-    <p>I’d give key issuance a separate <code>POST</code> view with a dedicated permission. For a cookie-authenticated dashboard I’d keep <a href="https://docs.djangoproject.com/en/5.2/ref/csrf/">Django’s CSRF middleware</a> enabled so it checks the request before the view runs. The application’s own form supplies the CSRF token. For an admin key I’d also require recent authentication.</p>
-    <p>Those checks answer different questions. A legitimate form submission can come from a user with read-only access. A project admin can have a valid session in a browser that was directed here by another site. Both checks matter.</p>
-    <h2>What I’d ask for in the pull request</h2>
-    <ul>
-      <li><strong>Empty project.</strong> The key list stays empty after the page loads.</li>
-      <li><strong>Existing project.</strong> Viewing metadata leaves the credential store unchanged and keeps secret values out of the response.</li>
-      <li><strong>Rejected action.</strong> A failed permission or CSRF check ends the operation before any credential is issued.</li>
-    </ul>
-    <p>My favorite regression test here is the shortest one to describe. Opening an empty project twice should show the same empty project both times.</p>
-    <div class="cite">Further reading · <a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html">OWASP on CSRF prevention</a></div>
+    return JsonResponse(
+        {"keys": list(rows)}
+    )</code></pre>
+    </figure>
+    <p><code>filter()</code> leaves the database unchanged. A search for an unknown label returns <code>{"keys": []}</code>. For an existing key, the response includes only its ID and label. The secret stays out of the list.</p>
+    <p>Give creation its own <code>POST</code> view. The dashboard’s form includes <code>&#123;% csrf_token %&#125;</code>. <a href="https://docs.djangoproject.com/en/5.2/howto/csrf/">Django checks the CSRF token</a> before the view runs, and the view requires a separate permission to create keys.</p>
+    <figure class="sample">
+      <figcaption>After <span>Explicit key creation</span></figcaption>
+      <pre tabindex="0" aria-label="Django key creation with CSRF protection and a project permission check"><code>@login_required
+@require_POST
+<mark>@csrf_protect</mark>
+def create_key(request, project_id):
+    project = project_for(
+        request.user, project_id,
+        "create_keys"
+    )
+    form = LabelForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse(
+            {"error": "Bad label"},
+            status=400
+        )
+
+    fields = form.cleaned_data
+    key = issue_read_only_key(
+        project=project,
+        label=fields["label"],
+        actor=request.user
+    )
+    return JsonResponse(
+        {"id": key.pk}, status=201
+    )</code></pre>
+    </figure>
+    <p><code>LabelForm</code> validates the label. The server-side helper <code>issue_read_only_key</code> limits new keys to read-only access. Issuing an admin key would require a separate admin permission.</p>
     <div class="links"><a href="#writing">Back to writing</a><button id="copy" type="button" hidden>Copy article link</button><span id="copystatus" role="status"></span></div>
   </article>
 </main>
